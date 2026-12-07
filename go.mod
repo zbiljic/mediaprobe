@@ -3,10 +3,10 @@ module github.com/zbiljic/mediaprobe
 go 1.26.0
 
 require (
-	github.com/bluenviron/gohlslib/v2 v2.4.8
+	github.com/bluenviron/gohlslib/v2 v2.4.9
 	github.com/bluenviron/gortmplib v1.0.6
 	github.com/bluenviron/gortsplib/v5 v5.7.0
-	github.com/bluenviron/mediacommon/v2 v2.10.0
+	github.com/bluenviron/mediacommon/v2 v2.10.1
 	github.com/datarhei/gosrt v0.13.0
 	github.com/pion/rtp v1.10.6
 )
