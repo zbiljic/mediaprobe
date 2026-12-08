@@ -138,12 +138,12 @@ func setMPEGTSCallback(reader *mpegts.Reader, stream *liveStream, id int, track 
 			return publishBuffers(pts, pts, frames, nil)
 		})
 	case *codecs.AC3:
-		reader.OnDataAC3(track, func(pts int64, frame []byte) error {
-			return publish(pts, pts, len(frame), nil)
+		reader.OnDataAC32(track, func(pts int64, frames [][]byte) error {
+			return publishBuffers(pts, pts, frames, nil)
 		})
 	case *codecs.EAC3:
-		reader.OnDataEAC3(track, func(pts int64, frame []byte) error {
-			return publish(pts, pts, len(frame), nil)
+		reader.OnDataEAC32(track, func(pts int64, frames [][]byte) error {
+			return publishBuffers(pts, pts, frames, nil)
 		})
 	case *codecs.KLV:
 		reader.OnDataKLV(track, func(pts int64, data []byte) error {

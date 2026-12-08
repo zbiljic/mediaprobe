@@ -274,6 +274,74 @@ func TestMPEGTSMPEGVideoSamples(t *testing.T) {
 	}
 }
 
+func TestMPEGTSAC3Samples(t *testing.T) {
+	t.Parallel()
+
+	// Minimal sync frames of 128 bytes each: AC-3 with fscod 0 and
+	// frmsizecod 0, E-AC-3 with frmsiz 63 and bsid 16.
+	syncFrame := func(header ...byte) []byte {
+		frame := make([]byte, 128)
+		copy(frame, header)
+		return frame
+	}
+	tests := []struct {
+		name      string
+		codec     codecs.Codec
+		wantCodec Codec
+		frame     []byte
+		write     func(*mpegts.Writer, *mpegts.Track, int64, [][]byte) error
+	}{
+		{
+			name: "AC-3", codec: &codecs.AC3{SampleRate: 48_000, ChannelCount: 6}, wantCodec: CodecAC3,
+			frame: syncFrame(0x0b, 0x77, 0, 0, 0x00),
+			write: (*mpegts.Writer).WriteAC32,
+		},
+		{
+			name: "E-AC-3", codec: &codecs.EAC3{SampleRate: 48_000, ChannelCount: 8}, wantCodec: CodecEAC3,
+			frame: syncFrame(0x0b, 0x77, 0x00, 0x3f, 0x3f, 0x80),
+			write: (*mpegts.Writer).WriteEAC32,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			var output bytes.Buffer
+			track := &mpegts.Track{Codec: test.codec}
+			writer := &mpegts.Writer{W: &output, Tracks: []*mpegts.Track{track}}
+			if err := writer.Initialize(); err != nil {
+				t.Fatalf("initialize MPEG-TS writer: %v", err)
+			}
+			frames := [][]byte{test.frame, test.frame}
+			if err := test.write(writer, track, 9_000, frames); err != nil {
+				t.Fatalf("write MPEG-TS audio: %v", err)
+			}
+
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			stream := newLiveStream(ctx)
+			t.Cleanup(stream.Close)
+			go runMPEGTSReader(stream, bytes.NewReader(output.Bytes()), "MPEG-TS")
+
+			tracks, err := stream.Tracks(ctx)
+			if err != nil {
+				t.Fatalf("Tracks() error = %v", err)
+			}
+			if len(tracks) != 1 || tracks[0].Codec != test.wantCodec {
+				t.Fatalf("tracks = %+v", tracks)
+			}
+			sample, err := stream.ReadSample(ctx)
+			if err != nil {
+				t.Fatalf("ReadSample() error = %v", err)
+			}
+			if sample.TrackID != tracks[0].ID || sample.PTS != 100*time.Millisecond ||
+				sample.DTS != sample.PTS || sample.Size != 2*len(test.frame) {
+				t.Fatalf("sample = %+v", sample)
+			}
+		})
+	}
+}
+
 func newSRTTestServer(t *testing.T, payload []byte) (string, <-chan error) {
 	t.Helper()
 
