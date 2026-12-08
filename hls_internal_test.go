@@ -1,7 +1,10 @@
 package mediaprobe
 
 import (
+	"errors"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -196,4 +199,55 @@ var testH265SPS = []byte{
 	0x96, 0x66, 0x69, 0x24, 0xca, 0xe0, 0x10, 0x00,
 	0x00, 0x03, 0x00, 0x10, 0x00, 0x00, 0x03, 0x01,
 	0xe0, 0x80,
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
+
+// unreadBody stands for a body that must not be read: a read fails.
+type unreadBody struct{}
+
+func (unreadBody) Read([]byte) (int, error) {
+	return 0, errors.New("response body was read")
+}
+
+func (unreadBody) Close() error { return nil }
+
+func TestHLSPlaylistTransportPassesThroughWithoutReading(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		response *http.Response
+	}{
+		{
+			name:     "error status",
+			response: &http.Response{StatusCode: http.StatusServiceUnavailable, Body: unreadBody{}},
+		},
+		{
+			name:     "nil body",
+			response: &http.Response{StatusCode: http.StatusOK},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			transport := hlsPlaylistTransport{next: roundTripFunc(
+				func(*http.Request) (*http.Response, error) { return test.response, nil },
+			)}
+			body := test.response.Body
+			request := httptest.NewRequest(http.MethodGet, "http://example.test/index.m3u8", nil)
+			response, err := transport.RoundTrip(request)
+			if err != nil {
+				t.Fatalf("RoundTrip() error = %v", err)
+			}
+			if response != test.response || response.Body != body {
+				t.Fatal("RoundTrip() changed the response")
+			}
+		})
+	}
 }

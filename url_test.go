@@ -55,6 +55,42 @@ func TestProbeURLHLS(t *testing.T) {
 	}
 }
 
+func TestProbeURLHLSAcceptsZeroStartOffset(t *testing.T) {
+	t.Parallel()
+
+	segment := audioMPEGTS(t)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/index.m3u8":
+			writer.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+			_, _ = writer.Write([]byte("#EXTM3U\r\n" +
+				"#EXT-X-VERSION:3\r\n" +
+				"#EXT-X-TARGETDURATION:1\r\n" +
+				"#EXT-X-START:TIME-OFFSET=0.000\r\n" +
+				"#EXT-X-PLAYLIST-TYPE:VOD\r\n" +
+				"#EXTINF:1,\r\n" +
+				"segment.ts\r\n" +
+				"#EXT-X-ENDLIST\r\n"))
+		case "/segment.ts":
+			writer.Header().Set("Content-Type", "video/MP2T")
+			_, _ = writer.Write(segment)
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	report, err := mediaprobe.ProbeURL(
+		t.Context(),
+		server.URL+"/index.m3u8",
+		mediaprobe.WithObservationDuration(100*time.Millisecond),
+	)
+	requireNoError(t, err)
+	requireEqual(t, report.IsComplete, true)
+	requireEqual(t, len(report.Tracks), 1)
+	requireEqual(t, report.Tracks[0].Codec, mediaprobe.CodecAAC)
+}
+
 func TestProbeURLHLSChecksH264DTS(t *testing.T) {
 	t.Parallel()
 

@@ -18,7 +18,7 @@ func openHLS(ctx context.Context, rawURL string, config probeOptions) (*liveStre
 	// credentials or signed query parameters.
 	client := &gohlslib.Client{
 		URI:                       rawURL,
-		HTTPClient:                config.http.client,
+		HTTPClient:                hlsHTTPClient(config.http.client),
 		OnDownloadPrimaryPlaylist: func(string) {},
 		OnDownloadStreamPlaylist:  func(string) {},
 		OnDownloadSegment:         func(string) {},
