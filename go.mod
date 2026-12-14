@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/bluenviron/gohlslib/v2 v2.4.9
-	github.com/bluenviron/gortmplib v1.0.6
+	github.com/bluenviron/gortmplib v1.0.7
 	github.com/bluenviron/gortsplib/v5 v5.7.0
 	github.com/bluenviron/mediacommon/v2 v2.10.1
 	github.com/datarhei/gosrt v0.13.0
