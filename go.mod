@@ -3,16 +3,16 @@ module github.com/zbiljic/mediaprobe
 go 1.26.0
 
 require (
-	github.com/bluenviron/gohlslib/v2 v2.4.9
+	github.com/bluenviron/gohlslib/v2 v2.4.10
 	github.com/bluenviron/gortmplib v1.0.7
 	github.com/bluenviron/gortsplib/v5 v5.7.1
-	github.com/bluenviron/mediacommon/v2 v2.10.1
+	github.com/bluenviron/mediacommon/v2 v2.11.0
 	github.com/datarhei/gosrt v0.13.0
 	github.com/pion/rtp v1.10.6
 )
 
 require (
-	github.com/abema/go-mp4 v1.7.4 // indirect
+	github.com/abema/go-mp4 v1.8.0 // indirect
 	github.com/asticode/go-astikit v0.30.0 // indirect
 	github.com/asticode/go-astits v1.17.0 // indirect
 	github.com/benburkert/openpgp v0.0.0-20160410205803-c2471f86866c // indirect
